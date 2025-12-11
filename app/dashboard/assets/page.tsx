@@ -84,7 +84,7 @@ export default function AssetsPage() {
       if (statusFilter) {
         params.status = statusFilter;
       }
-      const data = await assetsApi.getAll(params);
+      const data = await assetsApi.getAll(params, signal);
       if (signal.aborted) return;
       setAssets(data.assets);
     } catch (error: any) {

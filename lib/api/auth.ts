@@ -21,6 +21,26 @@ export interface User {
   created_at: string;
 }
 
+// Helper function to extract workspace from current hostname
+function getCurrentWorkspace(): string | null {
+  if (typeof window === "undefined") return null;
+
+  const hostname = window.location.hostname;
+  const parts = hostname.split('.');
+
+  // For lvh.me domains: subdomain.lvh.me -> subdomain
+  if (hostname.endsWith('.lvh.me') && parts.length >= 3) {
+    return parts[0];
+  }
+
+  // For localhost domains: subdomain.localhost -> subdomain
+  if (hostname.endsWith('.localhost') && parts.length >= 2) {
+    return parts[0];
+  }
+
+  return null;
+}
+
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<TokenResponse> {
     const formData = new URLSearchParams();
@@ -28,11 +48,15 @@ export const authApi = {
     formData.append("password", credentials.password);
     formData.append("grant_type", "password");
 
-    const response = await apiClient.post<TokenResponse>("/auth/token", formData, {
+    const workspace = getCurrentWorkspace();
+    const config = {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
+        ...(workspace ? { "X-Workspace": workspace } : {}),
       },
-    });
+    };
+
+    const response = await apiClient.post<TokenResponse>("/auth/token", formData, config);
 
     // Store token in cookie
     if (response.data.access_token) {
@@ -55,7 +79,11 @@ export const authApi = {
   },
 
   async forgotPassword(email: string): Promise<{ message: string; reset_token?: string }> {
-    const response = await apiClient.post("/auth/forgot-password", { email });
+    const workspace = getCurrentWorkspace();
+    const response = await apiClient.post("/auth/forgot-password", {
+      email,
+      workspace: workspace || ""
+    });
     return response.data;
   },
 

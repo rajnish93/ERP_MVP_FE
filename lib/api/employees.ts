@@ -47,8 +47,8 @@ export const employeesApi = {
     role?: string;
     is_active?: boolean;
     search?: string;
-  }): Promise<EmployeeListResponse> {
-    const response = await apiClient.get<EmployeeListResponse>("/employees", { params });
+  }, signal?: AbortSignal): Promise<EmployeeListResponse> {
+    const response = await apiClient.get<EmployeeListResponse>("/employees", { params, signal });
     return response.data;
   },
 

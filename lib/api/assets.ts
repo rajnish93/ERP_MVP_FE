@@ -51,8 +51,8 @@ export const assetsApi = {
     asset_type?: string;
     assigned?: boolean;
     search?: string;
-  }): Promise<AssetListResponse> {
-    const response = await apiClient.get<AssetListResponse>("/assets", { params });
+  }, signal?: AbortSignal): Promise<AssetListResponse> {
+    const response = await apiClient.get<AssetListResponse>("/assets", { params, signal });
     return response.data;
   },
 

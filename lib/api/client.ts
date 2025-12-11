@@ -57,10 +57,12 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Unauthorized - clear token and redirect to login
+      // Unauthorized - clear token
       Cookies.remove("access_token");
+
+      // Dispatch custom event for app to handle
       if (typeof window !== "undefined") {
-        window.location.href = "/login";
+        window.dispatchEvent(new Event("auth:unauthorized"));
       }
     }
     return Promise.reject(error);

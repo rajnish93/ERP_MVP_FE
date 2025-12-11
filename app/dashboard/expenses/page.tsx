@@ -78,7 +78,7 @@ export default function ExpensesPage() {
       if (employeeFilter && isAdminOrHR) {
         params.employee_id = employeeFilter;
       }
-      const data = await expensesApi.getAll(params);
+      const data = await expensesApi.getAll(params, signal);
       if (signal.aborted) return;
       setExpenses(data.expenses);
     } catch (error: any) {

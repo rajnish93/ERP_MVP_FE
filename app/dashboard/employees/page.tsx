@@ -51,7 +51,7 @@ export default function EmployeesPage() {
     setLoading(true);
 
     try {
-      const data = await employeesApi.getAll();
+      const data = await employeesApi.getAll(undefined, signal);
       if (signal.aborted) return;
       setEmployees(data.employees);
     } catch (error: any) {
@@ -246,6 +246,7 @@ export default function EmployeesPage() {
           <div>
             <label className="block text-sm font-medium mb-2">Name *</label>
             <InputText
+              id="employee-name"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full"
@@ -259,6 +260,7 @@ export default function EmployeesPage() {
                 Department *
               </label>
               <InputText
+                id="employee-department"
                 value={formData.department}
                 onChange={(e) =>
                   setFormData({ ...formData, department: e.target.value })
@@ -271,6 +273,7 @@ export default function EmployeesPage() {
             <div>
               <label className="block text-sm font-medium mb-2">Job Role *</label>
               <InputText
+                id="employee-role"
                 value={formData.role}
                 onChange={(e) =>
                   setFormData({ ...formData, role: e.target.value })
@@ -286,6 +289,8 @@ export default function EmployeesPage() {
               Joining Date *
             </label>
             <Calendar
+              id="employee-joining-date"
+              inputId="employee-joining-date-input"
               value={new Date(formData.joining_date)}
               onChange={(e) =>
                 setFormData({
@@ -305,6 +310,7 @@ export default function EmployeesPage() {
                 Employee ID
               </label>
               <InputText
+                id="employee-identifier"
                 value={formData.employee_id}
                 onChange={(e) =>
                   setFormData({ ...formData, employee_id: e.target.value })
@@ -316,6 +322,7 @@ export default function EmployeesPage() {
             <div>
               <label className="block text-sm font-medium mb-2">Phone</label>
               <InputText
+                id="employee-phone"
                 value={formData.phone}
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
@@ -333,6 +340,7 @@ export default function EmployeesPage() {
               className="p-button-text"
             />
             <Button
+              id="employee-submit-btn"
               label={selectedEmployee ? "Update" : "Create"}
               icon="pi pi-check"
               onClick={handleSubmit}

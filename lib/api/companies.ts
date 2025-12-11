@@ -3,6 +3,7 @@ import apiClient from "./client";
 export interface Company {
   id: string;
   name: string;
+  slug: string;
   email: string;
   plan_type: "free" | "pro" | "enterprise";
   is_active: boolean;

@@ -78,8 +78,8 @@ export const expensesApi = {
     min_amount?: string;
     max_amount?: string;
     search?: string;
-  }): Promise<ExpenseListResponse> {
-    const response = await apiClient.get<ExpenseListResponse>("/expenses", { params });
+  }, signal?: AbortSignal): Promise<ExpenseListResponse> {
+    const response = await apiClient.get<ExpenseListResponse>("/expenses", { params, signal });
     return response.data;
   },
 

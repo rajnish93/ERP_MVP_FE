@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Menubar } from "primereact/menubar";
 import { Button } from "primereact/button";
@@ -28,7 +28,7 @@ export default function DashboardLayout({
     await authApi.logout();
   };
 
-  const menuItems = [
+  const menuItems = useMemo(() => [
     {
       label: "Dashboard",
       icon: "pi pi-home",
@@ -51,14 +51,14 @@ export default function DashboardLayout({
     },
     ...(user?.role === "admin"
       ? [
-          {
-            label: "Users",
-            icon: "pi pi-user",
-            command: () => router.push("/dashboard/users"),
-          },
-        ]
+        {
+          label: "Users",
+          icon: "pi pi-user",
+          command: () => router.push("/dashboard/users"),
+        },
+      ]
       : []),
-  ];
+  ], [router, user?.role]);
 
   const endContent = (
     <div className="flex items-center gap-3">

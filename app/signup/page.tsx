@@ -9,19 +9,15 @@ import { Card } from "primereact/card";
 import { Message } from "primereact/message";
 import { Dropdown } from "primereact/dropdown";
 import { companiesApi } from "@/lib/api/companies";
-
-const planTypes = [
-  { label: "Free", value: "free" },
-  { label: "Pro", value: "pro" },
-  { label: "Enterprise", value: "enterprise" },
-];
+import { showToast } from "@/lib/services/toast";
+import { PLAN_TYPES } from "@/lib/constants";
 
 export default function SignupPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     company_name: "",
     company_email: "",
@@ -54,7 +50,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      await companiesApi.signup({
+      const result = await companiesApi.signup({
         name: formData.company_name,
         email: formData.company_email,
         plan_type: formData.plan_type as "free" | "pro" | "enterprise",
@@ -62,11 +58,24 @@ export default function SignupPage() {
         admin_email: formData.admin_email,
         admin_password: formData.admin_password,
       });
-      
-      setSuccess(true);
+
+      // Redirect to subdomain login
+      const slug = result.company.slug;
+      const protocol = window.location.protocol;
+      const port = window.location.port ? `:${window.location.port}` : "";
+
+      // Construct URL: protocol + slug + .lvh.me + port + /login
+      const redirectUrl = `${protocol}//${slug}.lvh.me${port}/login`;
+
+      showToast.success(
+        "Success",
+        "Company created successfully! Redirecting to your workspace..."
+      );
+
+      // Small delay to let toast show
       setTimeout(() => {
-        router.push("/login");
-      }, 2000);
+        window.location.href = redirectUrl;
+      }, 1500);
     } catch (err: any) {
       setError(
         err.response?.data?.detail || "Failed to create company. Please try again."
@@ -112,6 +121,7 @@ export default function SignupPage() {
                 className="w-full"
                 required
                 placeholder="Your Company Name"
+                autoComplete="organization"
               />
             </div>
 
@@ -126,6 +136,7 @@ export default function SignupPage() {
                 className="w-full"
                 required
                 placeholder="contact@company.com"
+                autoComplete="email"
               />
             </div>
 
@@ -136,7 +147,7 @@ export default function SignupPage() {
               <Dropdown
                 value={formData.plan_type}
                 onChange={(e) => handleChange("plan_type", e.value)}
-                options={planTypes}
+                options={PLAN_TYPES}
                 className="w-full"
                 placeholder="Select Plan"
               />
@@ -152,6 +163,7 @@ export default function SignupPage() {
                 className="w-full"
                 required
                 placeholder="Admin Full Name"
+                autoComplete="name"
               />
             </div>
 
@@ -166,6 +178,7 @@ export default function SignupPage() {
                 className="w-full"
                 required
                 placeholder="admin@company.com"
+                autoComplete="email"
               />
             </div>
 
@@ -181,6 +194,7 @@ export default function SignupPage() {
                 toggleMask
                 required
                 placeholder="Min 8 characters"
+                autoComplete="new-password"
               />
             </div>
 
@@ -196,6 +210,7 @@ export default function SignupPage() {
                 toggleMask
                 required
                 placeholder="Confirm password"
+                autoComplete="new-password"
               />
             </div>
           </div>

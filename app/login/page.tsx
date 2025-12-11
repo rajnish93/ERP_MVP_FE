@@ -65,6 +65,7 @@ export default function LoginPage() {
               className="w-full"
               required
               placeholder="Enter your email"
+              autoComplete="username"
             />
           </div>
 
@@ -81,6 +82,7 @@ export default function LoginPage() {
               toggleMask
               required
               placeholder="Enter your password"
+              autoComplete="current-password"
             />
           </div>
 

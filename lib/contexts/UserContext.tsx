@@ -21,11 +21,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const fetchUser = useCallback(async () => {
     // Prevent concurrent fetches
     if (isFetchingRef.current) return;
-    
+
     isFetchingRef.current = true;
-    
+
     const currentToken = Cookies.get("access_token");
-    
+
     if (!currentToken) {
       setUser(null);
       setLoading(false);
@@ -58,6 +58,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchUser();
   }, [fetchUser]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+    };
+
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+    };
+  }, []);
 
   const refreshUser = useCallback(async () => {
     // Reset the last token to force a refetch
