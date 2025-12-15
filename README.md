@@ -1,3 +1,4 @@
+
 # ERP Frontend
 
 Next.js frontend application for the ERP System, built with PrimeReact and Tailwind CSS.
@@ -149,4 +150,5 @@ npm run lint
 - [Next.js Documentation](https://nextjs.org/docs)
 - [PrimeReact Documentation](https://primereact.org/)
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+
 
