@@ -225,10 +225,9 @@ export default function AssetsPage() {
     }
   }
 
-  const handleDelete = async () => {
-    if (!selectedAsset) return
+  const handleDelete = async (asset: Asset) => {
     try {
-      await assetsApi.delete(selectedAsset.id)
+      await assetsApi.delete(asset.id)
       showToast.success("Success", "Asset deleted successfully")
       setSelectedAsset(null)
       fetchAssets()
@@ -247,7 +246,7 @@ export default function AssetsPage() {
       message: `Are you sure you want to delete asset "${asset.name}"?`,
       header: "Confirm Delete",
       icon: "pi pi-exclamation-triangle",
-      accept: handleDelete,
+      accept: () => handleDelete(asset),
     })
   }
 
