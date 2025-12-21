@@ -1,11 +1,14 @@
 import apiClient from "./client";
+import { UUID } from "crypto";
 
 export interface Expense {
   id: string;
   company_id: string;
   employee_id: string;
+  employee_name?: string;
+  employee_code?: string;
   title: string;
-  amount: string;
+  amount: number;
   description?: string;
   expense_date: string;
   status: "pending" | "approved" | "rejected" | "reimbursed";
@@ -18,11 +21,11 @@ export interface Expense {
 }
 
 export interface ExpenseCreate {
-  employee_id?: string;
   title: string;
   amount: string;
   description?: string;
   expense_date: string;
+  employee_id?: string;
   receipt_url?: string;
 }
 
@@ -31,32 +34,67 @@ export interface ExpenseUpdate {
   amount?: string;
   description?: string;
   expense_date?: string;
+  employee_id?: string;
   receipt_url?: string;
 }
 
-export interface ExpenseDetailResponse extends Expense {
-  employee?: {
-    id: string;
-    name: string;
-    department: string;
-    role: string;
-    employee_id?: string;
-  };
-  approver?: {
-    id: string;
-    full_name: string;
-    email: string;
-    role: string;
-  };
-}
+export const expensesApi = {
+  async getAll(params?: any, signal?: AbortSignal) {
+    const response = await apiClient.get<ExpenseListResponse>("/expenses/", {
+      params,
+      signal,
+    });
+    return response.data;
+  },
+
+  async create(data: FormData) {
+    const response = await apiClient.post<Expense>("/expenses/", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  },
+
+  async update(id: string, data: FormData) {
+    const response = await apiClient.patch<Expense>(`/expenses/${id}`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  },
+
+  async approve(id: string) {
+    const response = await apiClient.post<Expense>(`/expenses/${id}/approve`);
+    return response.data;
+  },
+
+  async reject(id: string, rejectionReason: string) {
+    const response = await apiClient.post<Expense>(`/expenses/${id}/reject`, {
+      rejection_reason: rejectionReason,
+    });
+    return response.data;
+  },
+
+  async reimburse(id: string) {
+    const response = await apiClient.post<Expense>(`/expenses/${id}/reimburse`);
+    return response.data;
+  },
+
+  async delete(id: string) {
+    await apiClient.delete(`/expenses/${id}`);
+  },
+
+  async getSummary() {
+    const response = await apiClient.get<ExpenseSummary>("/expenses/summary");
+    return response.data;
+  },
+};
 
 export interface ExpenseListResponse {
   expenses: Expense[];
   total: number;
-  total_amount: string;
+  total_amount: number;
 }
 
-export interface ExpenseSummaryResponse {
+export interface ExpenseSummary {
   total_expenses: number;
   total_amount: string;
   pending_expenses: number;
@@ -68,60 +106,3 @@ export interface ExpenseSummaryResponse {
   reimbursed_expenses: number;
   reimbursed_amount: string;
 }
-
-export const expensesApi = {
-  async getAll(params?: {
-    status?: "pending" | "approved" | "rejected" | "reimbursed";
-    employee_id?: string;
-    start_date?: string;
-    end_date?: string;
-    min_amount?: string;
-    max_amount?: string;
-    search?: string;
-  }, signal?: AbortSignal): Promise<ExpenseListResponse> {
-    const response = await apiClient.get<ExpenseListResponse>("/expenses", { params, signal });
-    return response.data;
-  },
-
-  async getById(id: string): Promise<ExpenseDetailResponse> {
-    const response = await apiClient.get<ExpenseDetailResponse>(`/expenses/${id}`);
-    return response.data;
-  },
-
-  async create(data: ExpenseCreate): Promise<Expense> {
-    const response = await apiClient.post<Expense>("/expenses", data);
-    return response.data;
-  },
-
-  async update(id: string, data: ExpenseUpdate): Promise<Expense> {
-    const response = await apiClient.patch<Expense>(`/expenses/${id}`, data);
-    return response.data;
-  },
-
-  async approve(id: string): Promise<Expense> {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/approve`);
-    return response.data;
-  },
-
-  async reject(id: string, rejection_reason: string): Promise<Expense> {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/reject`, {
-      rejection_reason,
-    });
-    return response.data;
-  },
-
-  async reimburse(id: string): Promise<Expense> {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/reimburse`);
-    return response.data;
-  },
-
-  async delete(id: string): Promise<void> {
-    await apiClient.delete(`/expenses/${id}`);
-  },
-
-  async getSummary(): Promise<ExpenseSummaryResponse> {
-    const response = await apiClient.get<ExpenseSummaryResponse>("/expenses/summary");
-    return response.data;
-  },
-};
-

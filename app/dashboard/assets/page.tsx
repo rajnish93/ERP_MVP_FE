@@ -64,9 +64,6 @@ export default function AssetsPage() {
 
   useEffect(() => {
     fetchAssets();
-    if (isAdminOrHR) {
-      fetchEmployees();
-    }
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -99,6 +96,8 @@ export default function AssetsPage() {
   };
 
   const fetchEmployees = async () => {
+    // Only fetch if not already loaded
+    if (employees.length > 0) return;
     try {
       const data = await employeesApi.getAll({ is_active: true });
       setEmployees(data.employees);
@@ -172,12 +171,15 @@ export default function AssetsPage() {
     }
   };
 
-  const handleUnassign = async () => {
-    if (!selectedAsset) return;
+  const handleUnassign = async (asset: Asset) => {
+    if (!asset) return;
     try {
-      await assetsApi.unassign(selectedAsset.id);
+      await assetsApi.unassign(asset.id);
       showToast.success("Success", "Asset unassigned successfully");
-      setSelectedAsset(null);
+      // If the unassigned asset was selected, clear it
+      if (selectedAsset?.id === asset.id) {
+        setSelectedAsset(null);
+      }
       fetchAssets();
     } catch (error: any) {
       showToast.error("Error", formatApiError(error));
@@ -216,7 +218,7 @@ export default function AssetsPage() {
       message: `Are you sure you want to unassign asset "${asset.name}"?`,
       header: "Confirm Unassign",
       icon: "pi pi-exclamation-triangle",
-      accept: handleUnassign,
+      accept: () => handleUnassign(asset),
     });
   };
 
@@ -252,6 +254,16 @@ export default function AssetsPage() {
 
   const assignedToBodyTemplate = (rowData: Asset) => {
     if (!rowData.assigned_to) return <span className="text-gray-400">Unassigned</span>;
+    // Use server-provided name/code if available
+    if (rowData.employee_name) {
+      return (
+        <div>
+          <div>{rowData.employee_name}</div>
+          {rowData.employee_code && <div className="text-xs text-gray-500">{rowData.employee_code}</div>}
+        </div>
+      );
+    }
+    // Fallback logic
     const employee = employees.find((e) => e.id === rowData.assigned_to);
     return employee ? employee.name : "Unknown";
   };
@@ -281,6 +293,7 @@ export default function AssetsPage() {
             onClick={() => {
               setSelectedAsset(rowData);
               setAssignDialogVisible(true);
+              if (isAdminOrHR) fetchEmployees();
             }}
             tooltip="Assign"
           />
@@ -298,22 +311,23 @@ export default function AssetsPage() {
   };
 
   const header = (
-    <div className="flex justify-between items-center flex-wrap gap-4">
-      <h2 className="text-2xl font-bold">Assets</h2>
-      <div className="flex gap-2 flex-wrap">
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm mb-4">
+      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Assets</h2>
+      <div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
         <Dropdown
           value={statusFilter}
           options={statusOptions}
           onChange={(e) => setStatusFilter(e.value)}
           placeholder="Filter by status"
-          className="w-48"
+          className="w-full sm:w-48 [&_.p-dropdown-label]:text-gray-900 rounded-lg border-gray-200 bg-white/80"
         />
-        <span className="p-input-icon-left">
-          <i className="pi pi-search" />
+        <span className="p-input-icon-left w-full sm:w-auto">
+          <i className="pi pi-search text-gray-400" />
           <InputText
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search assets"
+            className="text-gray-900 w-full sm:w-64 rounded-lg border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 hover:border-emerald-400 transition-all bg-white/80"
           />
         </span>
         {isAdminOrHR && (
@@ -321,6 +335,9 @@ export default function AssetsPage() {
             label="Add Asset"
             icon="pi pi-plus"
             onClick={() => openDialog()}
+            severity="success"
+            className="p-button-sm"
+            raised
           />
         )}
       </div>
@@ -339,7 +356,7 @@ export default function AssetsPage() {
         rows={10}
         rowsPerPageOptions={[10, 25, 50]}
         emptyMessage="No assets found"
-        className="p-datatable-sm"
+        className="p-datatable-sm [&_.p-datatable-thead_th]:bg-emerald-50 [&_.p-datatable-thead_th]:text-emerald-700 [&_.p-datatable-tbody_tr]:transition-colors [&_.p-datatable-tbody_tr:hover]:bg-emerald-50/30"
       >
         <Column field="name" header="Name" sortable filter />
         <Column field="asset_type" header="Type" sortable filter />
@@ -380,30 +397,30 @@ export default function AssetsPage() {
       >
         <div className="flex flex-col gap-4 mt-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Name *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
             <InputText
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full"
+              className="w-full text-gray-900"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Type *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
               <Dropdown
                 value={formData.asset_type}
                 options={assetTypeOptions}
                 onChange={(e) =>
                   setFormData({ ...formData, asset_type: e.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-dropdown-label]:text-gray-900"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Condition *
               </label>
               <Dropdown
@@ -412,13 +429,13 @@ export default function AssetsPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, condition: e.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-dropdown-label]:text-gray-900"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Serial Number *
             </label>
             <InputText
@@ -426,21 +443,21 @@ export default function AssetsPage() {
               onChange={(e) =>
                 setFormData({ ...formData, serial_number: e.target.value })
               }
-              className="w-full"
+              className="w-full text-gray-900"
               required
             />
           </div>
 
           {selectedAsset && (
             <div>
-              <label className="block text-sm font-medium mb-2">Status</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
               <Dropdown
                 value={formData.status}
                 options={statusOptions.filter((s) => s.value !== null)}
                 onChange={(e) =>
                   setFormData({ ...formData, status: e.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-dropdown-label]:text-gray-900"
               />
             </div>
           )}
@@ -475,7 +492,7 @@ export default function AssetsPage() {
       >
         <div className="mt-4">
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Select Employee *
             </label>
             <Dropdown
@@ -485,7 +502,7 @@ export default function AssetsPage() {
                 value: e.id,
               }))}
               onChange={(e) => setSelectedEmployeeId(e.value)}
-              className="w-full"
+              className="w-full [&_.p-dropdown-label]:text-gray-900"
               placeholder="Select employee"
             />
           </div>

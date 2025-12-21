@@ -194,21 +194,25 @@ export default function UsersPage() {
   };
 
   const header = (
-    <div className="flex justify-between items-center flex-wrap gap-4">
-      <h2 className="text-2xl font-bold">Users</h2>
-      <div className="flex gap-2">
-        <span className="p-input-icon-left">
-          <i className="pi pi-search" />
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm mb-4">
+      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Users</h2>
+      <div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
+        <span className="p-input-icon-left w-full sm:w-auto">
+          <i className="pi pi-search text-gray-400" />
           <InputText
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search users"
+            className="text-gray-900 w-full sm:w-64 rounded-lg border-gray-200 focus:border-purple-500 focus:ring-purple-500 hover:border-purple-400 transition-all bg-white/80"
           />
         </span>
         <Button
           label="Invite User"
           icon="pi pi-plus"
           onClick={openDialog}
+          severity="help"
+          className="p-button-sm"
+          raised
         />
       </div>
     </div>
@@ -236,7 +240,7 @@ export default function UsersPage() {
         rows={10}
         rowsPerPageOptions={[10, 25, 50]}
         emptyMessage="No users found"
-        className="p-datatable-sm"
+        className="p-datatable-sm [&_.p-datatable-thead_th]:bg-purple-50 [&_.p-datatable-thead_th]:text-purple-700 [&_.p-datatable-tbody_tr]:transition-colors [&_.p-datatable-tbody_tr:hover]:bg-purple-50/30"
       >
         <Column field="full_name" header="Name" sortable filter />
         <Column field="email" header="Email" sortable filter />
@@ -277,27 +281,27 @@ export default function UsersPage() {
           <div className="grid grid-cols-2 gap-4">
             {!formData.employee_id && (
               <div>
-                <label className="block text-sm font-medium mb-2">Full Name *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
                 <InputText
                   value={formData.full_name}
                   onChange={(e) =>
                     setFormData({ ...formData, full_name: e.target.value })
                   }
-                  className="w-full"
+                  className="w-full text-gray-900"
                   required
                 />
               </div>
             )}
 
             <div className={formData.employee_id ? "col-span-2" : ""}>
-              <label className="block text-sm font-medium mb-2">Email *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email *</label>
               <InputText
                 type="email"
                 value={formData.email}
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
-                className="w-full"
+                className="w-full text-gray-900"
                 required
               />
             </div>
@@ -305,13 +309,13 @@ export default function UsersPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Password *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Password *</label>
               <Password
                 value={formData.password}
                 onChange={(e) =>
                   setFormData({ ...formData, password: e.target.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-inputtext]:text-gray-900"
                 feedback
                 toggleMask
                 required
@@ -319,20 +323,20 @@ export default function UsersPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Role *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Role *</label>
               <Dropdown
                 value={formData.role}
                 options={roleOptions}
                 onChange={(e) =>
                   setFormData({ ...formData, role: e.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-dropdown-label]:text-gray-900"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Link to Existing Employee (Optional)
             </label>
             <Dropdown
@@ -348,7 +352,7 @@ export default function UsersPage() {
                 const selectedEmployee = employeeId
                   ? employees.find((emp) => emp.id === employeeId)
                   : null;
-                
+
                 setFormData({
                   ...formData,
                   employee_id: employeeId,
@@ -359,7 +363,7 @@ export default function UsersPage() {
                   job_role: employeeId ? "" : formData.job_role,
                 });
               }}
-              className="w-full"
+              className="w-full [&_.p-dropdown-label]:text-gray-900"
               placeholder="Select employee (optional)"
               filter
               showClear
@@ -375,7 +379,7 @@ export default function UsersPage() {
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Department
                   </label>
                   <InputText
@@ -383,13 +387,13 @@ export default function UsersPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, department: e.target.value })
                     }
-                    className="w-full"
+                    className="w-full text-gray-900"
                     placeholder="Will be created if not linked"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     Job Role
                   </label>
                   <InputText
@@ -397,7 +401,7 @@ export default function UsersPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, job_role: e.target.value })
                     }
-                    className="w-full"
+                    className="w-full text-gray-900"
                     placeholder="Will be created if not linked"
                   />
                 </div>

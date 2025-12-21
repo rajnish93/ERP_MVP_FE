@@ -16,16 +16,26 @@ function getCurrentWorkspace(): string | null {
   if (typeof window === "undefined") return null;
 
   const hostname = window.location.hostname;
-  const parts = hostname.split('.');
+  const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN; // e.g., "yourdomain.com" or "lvh.me"
 
-  // For lvh.me domains: subdomain.lvh.me -> subdomain
-  if (hostname.endsWith('.lvh.me') && parts.length >= 3) {
-    return parts[0];
+  // 1. Production/Custom Domain (if env var is set)
+  if (rootDomain && hostname.endsWith(`.${rootDomain}`)) {
+    const parts = hostname.replace(`.${rootDomain}`, "").split(".");
+    return parts[parts.length - 1]; // Return the last part before root domain
   }
 
-  // For localhost domains: subdomain.localhost -> subdomain
-  if (hostname.endsWith('.localhost') && parts.length >= 2) {
-    return parts[0];
+  // 2. Development Fallbacks (lvh.me)
+  // subdomain.lvh.me -> subdomain
+  if (hostname.endsWith('.lvh.me')) {
+    const parts = hostname.split('.');
+    if (parts.length >= 3) return parts[0];
+  }
+
+  // 3. Localhost Fallbacks
+  // subdomain.localhost -> subdomain
+  if (hostname.endsWith('.localhost')) {
+    const parts = hostname.split('.');
+    if (parts.length >= 2) return parts[0];
   }
 
   return null;

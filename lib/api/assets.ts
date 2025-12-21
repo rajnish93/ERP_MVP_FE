@@ -10,6 +10,8 @@ export interface Asset {
   condition: "excellent" | "good" | "fair" | "poor";
   assigned_to?: string;
   issue_date?: string;
+  employee_name?: string;
+  employee_code?: string;
   created_at: string;
   updated_at: string;
 }

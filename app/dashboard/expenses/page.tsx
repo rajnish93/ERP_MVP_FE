@@ -1,5 +1,6 @@
 "use client";
 
+import apiClient from "@/lib/api/client";
 import { useEffect, useState, useRef } from "react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
@@ -12,20 +13,26 @@ import { Dialog } from "primereact/dialog";
 import { Calendar } from "primereact/calendar";
 import { Dropdown } from "primereact/dropdown";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
+import { FileUpload, FileUploadHandlerEvent } from "primereact/fileupload";
+import { Image } from "primereact/image";
 import { expensesApi, Expense, ExpenseCreate, ExpenseUpdate } from "@/lib/api/expenses";
 import { employeesApi, Employee } from "@/lib/api/employees";
 import { useUser } from "@/lib/contexts/UserContext";
 import { showToast } from "@/lib/services/toast";
 import { formatDate, formatCurrency, formatApiError } from "@/lib/utils";
+import { SecureImage } from "@/components/SecureImage";
 
 export default function ExpensesPage() {
   const { user } = useUser();
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  // Removed employees state - no longer needed for list display
+  // const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]); // Keep for dropdown only if needed
   const [loading, setLoading] = useState(true);
   const [globalFilter, setGlobalFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [employeeFilter, setEmployeeFilter] = useState<string | null>(null);
+  // Removed employeeFilter as requested
+  // const [employeeFilter, setEmployeeFilter] = useState<string | null>(null);
   const [dialogVisible, setDialogVisible] = useState(false);
   const [approveDialogVisible, setApproveDialogVisible] = useState(false);
   const [rejectDialogVisible, setRejectDialogVisible] = useState(false);
@@ -40,6 +47,10 @@ export default function ExpensesPage() {
     receipt_url: "",
     employee_id: undefined,
   });
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileUploadRef = useRef<FileUpload>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const isAdminOrHR = user?.role === "admin" || user?.role === "hr";
@@ -55,15 +66,12 @@ export default function ExpensesPage() {
 
   useEffect(() => {
     fetchExpenses();
-    if (isAdminOrHR) {
-      fetchEmployees();
-    }
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
-  }, [statusFilter, employeeFilter]);
+  }, [statusFilter, isAdminOrHR]);
 
   const fetchExpenses = async () => {
     abortControllerRef.current = new AbortController();
@@ -75,9 +83,10 @@ export default function ExpensesPage() {
       if (statusFilter) {
         params.status = statusFilter;
       }
-      if (employeeFilter && isAdminOrHR) {
-        params.employee_id = employeeFilter;
-      }
+      // Removed employeeFilter logic
+      // if (employeeFilter && isAdminOrHR) {
+      //   params.employee_id = employeeFilter;
+      // }
       const data = await expensesApi.getAll(params, signal);
       if (signal.aborted) return;
       setExpenses(data.expenses);
@@ -93,25 +102,44 @@ export default function ExpensesPage() {
   };
 
   const fetchEmployees = async () => {
+    if (!isAdminOrHR) return;
     try {
       const data = await employeesApi.getAll();
-      setEmployees(data.employees);
+      if (data && data.employees) {
+        setEmployees(data.employees);
+      }
     } catch (error) {
       console.error("Error fetching employees:", error);
     }
   };
 
-  const openDialog = (expense?: Expense) => {
+  const [isViewOnly, setIsViewOnly] = useState(false);
+
+  /* Removed detailed logs */
+  const openDialog = (expense?: Expense, viewOnly: boolean = false) => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setIsViewOnly(viewOnly);
+
+    // Fetch employees for dropdown if we are creating/editing (not viewing) and list is empty
+    if (isAdminOrHR && !viewOnly && employees.length === 0) {
+      fetchEmployees();
+    }
+
     if (expense) {
       setSelectedExpense(expense);
+      console.log("expense::", expense);
       setFormData({
         title: expense.title,
-        amount: expense.amount,
+        amount: expense.amount.toString(),
         description: expense.description || "",
         expense_date: expense.expense_date,
         receipt_url: expense.receipt_url || "",
         employee_id: expense.employee_id,
       });
+      if (expense.receipt_url) {
+        setPreviewUrl(expense.receipt_url);
+      }
     } else {
       setSelectedExpense(null);
       setFormData({
@@ -126,26 +154,87 @@ export default function ExpensesPage() {
     setDialogVisible(true);
   };
 
-  const handleSubmit = async () => {
+  const onFileSelect = (event: any) => {
+    const file = event.files[0];
+    if (file) {
+      setSelectedFile(file);
+      const objectUrl = URL.createObjectURL(file);
+      setPreviewUrl(objectUrl);
+    }
+  };
+
+  const handleViewOriginal = async (url: string) => {
+    if (!url) return;
     try {
+      // If it's a secure upload, fetch with auth headers
+      // Check for /uploads/ path
+      if (url.startsWith("/uploads/")) {
+        const response = await apiClient.get(url, { responseType: "blob" });
+        const blob = new Blob([response.data], {
+          type: response.headers["content-type"],
+        });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank");
+
+        // Clean up blob URL after a delay to allow browser to open it
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
+      } else {
+        // Standard URL (e.g. external)
+        window.open(url, "_blank");
+      }
+    } catch (error) {
+      console.error("Error opening file:", error);
+      showToast.error("Error", "Could not open file");
+    }
+  };
+
+  const onClearFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (selectedExpense && selectedExpense.receipt_url) {
+      // If we are clearing a file that exists on the server
+      setFormData({ ...formData, receipt_url: "" });
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.title || !formData.amount || !formData.expense_date) {
+      showToast.error("Validation Error", "Please fill in all required fields.");
+      return;
+    }
+
+    try {
+      const data = new FormData();
+      data.append("title", formData.title);
+      data.append("amount", formData.amount.toString());
+      data.append("expense_date", formData.expense_date);
+      if (formData.description) data.append("description", formData.description);
+      if (formData.employee_id) data.append("employee_id", formData.employee_id);
+
+      if (selectedFile) {
+        data.append("file", selectedFile);
+      }
+
       if (selectedExpense) {
         // Update
-        const updateData: ExpenseUpdate = {
-          title: formData.title,
-          amount: formData.amount,
-          description: formData.description || undefined,
-          expense_date: formData.expense_date,
-          receipt_url: formData.receipt_url || undefined,
-        };
-        await expensesApi.update(selectedExpense.id, updateData);
+        // Check if we need to explicitly clear receipt
+        if (selectedExpense.receipt_url && !previewUrl && !selectedFile) {
+          data.append("clear_receipt", "true");
+        }
+
+        await expensesApi.update(selectedExpense.id, data);
         showToast.success("Success", "Expense updated successfully");
       } else {
         // Create
-        await expensesApi.create(formData);
+        await expensesApi.create(data);
         showToast.success("Success", "Expense submitted successfully");
       }
       setDialogVisible(false);
       fetchExpenses();
+
+      // Cleanup
+      setSelectedFile(null);
+      setPreviewUrl(null);
     } catch (error: any) {
       showToast.error("Error", formatApiError(error));
     }
@@ -194,10 +283,9 @@ export default function ExpensesPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!selectedExpense) return;
+  const handleDelete = async (expense: Expense) => {
     try {
-      await expensesApi.delete(selectedExpense.id);
+      await expensesApi.delete(expense.id);
       showToast.success("Success", "Expense deleted successfully");
       setSelectedExpense(null);
       fetchExpenses();
@@ -207,12 +295,11 @@ export default function ExpensesPage() {
   };
 
   const confirmDelete = (expense: Expense) => {
-    setSelectedExpense(expense);
     confirmDialog({
       message: `Are you sure you want to delete expense "${expense.title}"?`,
       header: "Confirm Delete",
       icon: "pi pi-exclamation-triangle",
-      accept: handleDelete,
+      accept: () => handleDelete(expense),
     });
   };
 
@@ -236,18 +323,31 @@ export default function ExpensesPage() {
   };
 
   const actionsBodyTemplate = (rowData: Expense) => {
-    const canEdit = isAdminOrHR || (isEmployee && rowData.status === "pending");
-    const canDelete = isAdminOrHR || (isEmployee && rowData.status === "pending");
+    // Expenses are locked if statuses is approved or reimbursed
+    const isLocked = rowData.status === "approved" || rowData.status === "reimbursed";
+
+    // Edit allowed if not locked AND (admin/hr OR (employee and pending))
+    const canEdit = !isLocked && (isAdminOrHR || (isEmployee && rowData.status === "pending"));
+
+    // Delete allowed if not locked AND (admin/hr OR (employee and pending))
+    const canDelete = !isLocked && (isAdminOrHR || (isEmployee && rowData.status === "pending"));
+
     const canApprove = isAdminOrHR && rowData.status === "pending";
     const canReimburse = isAdminOrHR && rowData.status === "approved";
 
     return (
       <div className="flex gap-2">
+        <Button
+          icon="pi pi-eye"
+          className="p-button-rounded p-button-text p-button-info p-button-sm"
+          onClick={() => openDialog(rowData, true)}
+          tooltip="View Details"
+        />
         {canEdit && (
           <Button
             icon="pi pi-pencil"
             className="p-button-rounded p-button-text p-button-sm"
-            onClick={() => openDialog(rowData)}
+            onClick={() => openDialog(rowData, false)}
             tooltip="Edit"
           />
         )}
@@ -297,44 +397,33 @@ export default function ExpensesPage() {
   };
 
   const header = (
-    <div className="flex justify-between items-center flex-wrap gap-4">
-      <h2 className="text-2xl font-bold">Expenses</h2>
-      <div className="flex gap-2 flex-wrap">
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm mb-4">
+      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Expenses</h2>
+      <div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
         <Dropdown
           value={statusFilter}
           options={statusOptions}
           onChange={(e) => setStatusFilter(e.value)}
           placeholder="Filter by status"
-          className="w-48"
+          className="w-full sm:w-40 [&_.p-dropdown-label]:text-gray-900 rounded-lg border-gray-200 bg-white/80"
         />
-        {isAdminOrHR && (
-          <Dropdown
-            value={employeeFilter}
-            options={[
-              { label: "All Employees", value: null },
-              ...employees.map((e) => ({
-                label: e.name,
-                value: e.id,
-              })),
-            ]}
-            onChange={(e) => setEmployeeFilter(e.value)}
-            placeholder="Filter by employee"
-            className="w-48"
-            showClear
-          />
-        )}
-        <span className="p-input-icon-left">
-          <i className="pi pi-search" />
+        {/* Employee Filter Removed as requested */}
+        <span className="p-input-icon-left w-full sm:w-auto">
+          <i className="pi pi-search text-gray-400" />
           <InputText
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search expenses"
+            className="text-gray-900 w-full sm:w-56 rounded-lg border-gray-200 focus:border-orange-500 focus:ring-orange-500 hover:border-orange-400 transition-all bg-white/80"
           />
         </span>
         <Button
           label="Add Expense"
           icon="pi pi-plus"
           onClick={() => openDialog()}
+          severity="warning"
+          className="p-button-sm text-white"
+          raised
         />
       </div>
     </div>
@@ -352,15 +441,15 @@ export default function ExpensesPage() {
         rows={10}
         rowsPerPageOptions={[10, 25, 50]}
         emptyMessage="No expenses found"
-        className="p-datatable-sm"
+        className="p-datatable-sm [&_.p-datatable-thead_th]:bg-orange-50 [&_.p-datatable-thead_th]:text-orange-700 [&_.p-datatable-tbody_tr]:transition-colors [&_.p-datatable-tbody_tr:hover]:bg-orange-50/30"
       >
         {isAdminOrHR && (
           <Column
-            field="employee_id"
+            field="employee_name"
             header="Employee"
             body={(row) => {
-              const employee = employees.find((e) => e.id === row.employee_id);
-              return employee ? employee.name : "Unknown";
+              // Return server-provided name or fallback
+              return row.employee_name || "Unknown";
             }}
             sortable
           />
@@ -391,36 +480,35 @@ export default function ExpensesPage() {
         />
       </DataTable>
 
-      {/* Create/Edit Dialog */}
+      {/* Create/Edit/View Dialog */}
       <Dialog
         visible={dialogVisible}
         onHide={() => setDialogVisible(false)}
-        header={selectedExpense ? "Edit Expense" : "Submit Expense"}
+        header={isViewOnly ? "View Expense" : (selectedExpense ? "Edit Expense" : "Submit Expense")}
         style={{ width: "500px" }}
         modal
       >
         <div className="flex flex-col gap-4 mt-4">
           {isAdminOrHR && !selectedExpense && (
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Employee (Optional - defaults to yourself)
               </label>
+              {formData.employee_id}
               <Dropdown
                 value={formData.employee_id}
-                options={[
-                  { label: "Myself (Current User)", value: undefined },
-                  ...employees.map((e) => ({
-                    label: `${e.name} (${e.department})`,
-                    value: e.id,
-                  })),
-                ]}
+                options={employees.map((e) => ({
+                  label: `${e.name} (${e.department})`,
+                  value: e.id,
+                }))}
                 onChange={(e) =>
                   setFormData({ ...formData, employee_id: e.value })
                 }
-                className="w-full"
+                className="w-full [&_.p-dropdown-label]:text-gray-900"
                 placeholder="Select employee (optional)"
                 filter
                 showClear
+                disabled={isViewOnly}
               />
               <p className="text-xs text-gray-500 mt-1">
                 Select an employee to submit expense on their behalf
@@ -429,18 +517,19 @@ export default function ExpensesPage() {
           )}
 
           <div>
-            <label className="block text-sm font-medium mb-2">Title *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Title *</label>
             <InputText
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full"
+              className="w-full text-gray-900"
               required
+              disabled={isViewOnly}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Amount *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Amount *</label>
               <InputNumber
                 value={parseFloat(formData.amount) || 0}
                 onValueChange={(e) =>
@@ -449,14 +538,15 @@ export default function ExpensesPage() {
                 mode="currency"
                 currency="INR"
                 locale="en-IN"
-                className="w-full"
+                className="w-full [&_.p-inputtext]:text-gray-900"
                 min={0}
                 required
+                disabled={isViewOnly}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Expense Date *
               </label>
               <Calendar
@@ -469,47 +559,99 @@ export default function ExpensesPage() {
                 }
                 dateFormat="yy-mm-dd"
                 className="w-full"
-                showIcon
+                inputClassName="text-gray-900"
+                showIcon={!isViewOnly}
+                disabled={isViewOnly}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">Description</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
             <InputTextarea
               value={formData.description}
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="w-full"
+              className="w-full text-gray-900"
               rows={4}
+              disabled={isViewOnly}
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Receipt URL</label>
-            <InputText
-              value={formData.receipt_url}
-              onChange={(e) =>
-                setFormData({ ...formData, receipt_url: e.target.value })
-              }
-              className="w-full"
-              placeholder="https://..."
-            />
+          <div className="field">
+            <label className="mb-3 font-bold">Receipt</label>
+            <div className="flex flex-col gap-3">
+              {/* 1. Preview Area */}
+              {previewUrl ? (
+                <div className="flex items-center gap-3 p-3 bg-gray-50 rounded border border-gray-200">
+                  {/* Image Preview if it's an image */}
+                  {((previewUrl.match(/\.(jpg|jpeg|png|gif)$/i)) || (selectedFile && selectedFile.type.startsWith('image/'))) ? (
+                    <SecureImage src={previewUrl} alt="Preview" className="h-16 w-16 object-cover rounded" />
+                  ) : (
+                    <i className="pi pi-file-pdf text-4xl text-red-500" />
+                  )}
+
+                  <div className="flex-1 overflow-hidden">
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {selectedFile ? selectedFile.name : "Existing Receipt"}
+                    </p>
+                    {!selectedFile && (
+                      <button
+                        type="button"
+                        onClick={() => previewUrl && handleViewOriginal(previewUrl)}
+                        className="text-xs text-blue-600 hover:underline bg-transparent border-none p-0 cursor-pointer"
+                      >
+                        View Original
+                      </button>
+                    )}
+                  </div>
+
+                  {!isViewOnly && (
+                    <Button
+                      icon="pi pi-times"
+                      className="p-button-danger p-button-text p-button-rounded"
+                      onClick={onClearFile}
+                      tooltip="Remove Receipt"
+                    />
+                  )}
+                </div>
+              ) : (
+                /* 2. Upload Area */
+                !isViewOnly ? (
+                  <FileUpload
+                    ref={fileUploadRef}
+                    mode="basic"
+                    name="file"
+                    accept="image/*,application/pdf"
+                    maxFileSize={5000000}
+                    onSelect={onFileSelect}
+                    auto={false}
+                    chooseLabel="Select Receipt"
+                    className="w-full"
+                  />
+                ) : (
+                  <p className="text-sm text-gray-500 italic">No receipt attached.</p>
+                )
+              )}
+              {!isViewOnly && <small className="text-gray-500">Supported: JPEG, PNG, PDF (Max 5MB)</small>}
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 mt-4">
             <Button
-              label="Cancel"
+              label={isViewOnly ? "Close" : "Cancel"}
               icon="pi pi-times"
               onClick={() => setDialogVisible(false)}
               className="p-button-text"
             />
-            <Button
-              label={selectedExpense ? "Update" : "Submit"}
-              icon="pi pi-check"
-              onClick={handleSubmit}
-            />
+            {!isViewOnly && (
+              <Button
+                label={selectedExpense ? "Update" : "Submit"}
+                icon="pi pi-check"
+                onClick={handleSubmit}
+              />
+            )}
           </div>
         </div>
       </Dialog>
@@ -567,13 +709,13 @@ export default function ExpensesPage() {
             Are you sure you want to reject expense "{selectedExpense?.title}"?
           </p>
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Rejection Reason *
             </label>
             <InputTextarea
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              className="w-full"
+              className="w-full text-gray-900"
               rows={4}
               placeholder="Please provide a reason for rejection..."
               required

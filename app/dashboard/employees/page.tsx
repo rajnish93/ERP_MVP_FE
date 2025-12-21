@@ -173,23 +173,27 @@ export default function EmployeesPage() {
   };
 
   const header = (
-    <div className="flex justify-between items-center flex-wrap gap-4">
-      <h2 className="text-2xl font-bold">Employees</h2>
-      <div className="flex gap-2">
-        <span className="p-input-icon-left">
-          <i className="pi pi-search" />
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm mb-4">
+      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Employees</h2>
+      <div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
+        <span className="p-input-icon-left w-full sm:w-auto">
+          <i className="pi pi-search text-gray-400" />
           <InputText
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Search employees"
+            className="text-gray-900 w-full sm:w-64 rounded-lg border-gray-200 focus:border-blue-500 focus:ring-blue-500 hover:border-blue-400 transition-all bg-white/80"
           />
         </span>
+        <Button label="Submit" />
         <Button
           label="Add Employee"
           icon="pi pi-plus"
           onClick={() => openDialog()}
           disabled={!isAdminOrHR}
           tooltip={!isAdminOrHR ? "Only Admin and HR can create employees" : ""}
+          className="p-button-sm"
+          raised
         />
       </div>
     </div>
@@ -207,7 +211,7 @@ export default function EmployeesPage() {
         rows={10}
         rowsPerPageOptions={[10, 25, 50]}
         emptyMessage="No employees found"
-        className="p-datatable-sm"
+        className="p-datatable-sm [&_.p-datatable-thead_th]:bg-blue-50 [&_.p-datatable-thead_th]:text-blue-700 [&_.p-datatable-tbody_tr]:transition-colors [&_.p-datatable-tbody_tr:hover]:bg-blue-50/30"
       >
         <Column field="name" header="Name" sortable filter />
         <Column field="department" header="Department" sortable filter />
@@ -244,19 +248,19 @@ export default function EmployeesPage() {
       >
         <div className="flex flex-col gap-4 mt-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Name *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
             <InputText
               id="employee-name"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full"
+              className="w-full text-gray-900"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Department *
               </label>
               <InputText
@@ -265,27 +269,27 @@ export default function EmployeesPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, department: e.target.value })
                 }
-                className="w-full"
+                className="w-full text-gray-900"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Job Role *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Job Role *</label>
               <InputText
                 id="employee-role"
                 value={formData.role}
                 onChange={(e) =>
                   setFormData({ ...formData, role: e.target.value })
                 }
-                className="w-full"
+                className="w-full text-gray-900"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
               Joining Date *
             </label>
             <Calendar
@@ -300,13 +304,14 @@ export default function EmployeesPage() {
               }
               dateFormat="yy-mm-dd"
               className="w-full"
+              inputClassName="text-gray-900"
               showIcon
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Employee ID
               </label>
               <InputText
@@ -315,19 +320,19 @@ export default function EmployeesPage() {
                 onChange={(e) =>
                   setFormData({ ...formData, employee_id: e.target.value })
                 }
-                className="w-full"
+                className="w-full text-gray-900"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Phone</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
               <InputText
                 id="employee-phone"
                 value={formData.phone}
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
                 }
-                className="w-full"
+                className="w-full text-gray-900"
               />
             </div>
           </div>
