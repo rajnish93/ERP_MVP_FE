@@ -1,27 +1,48 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { DataTable } from "primereact/datatable";
-import { Column } from "primereact/column";
-import { Button } from "primereact/button";
+import React, { useState, useEffect, useRef } from "react";
+import { classNames } from "primereact/utils";
+import { FilterMatchMode, FilterOperator } from "primereact/api";
+import { DataTable, DataTableFilterMeta } from "primereact/datatable";
+import { Column, ColumnFilterElementTemplateOptions } from "primereact/column";
 import { InputText } from "primereact/inputtext";
+import { IconField } from "primereact/iconfield";
+import { InputIcon } from "primereact/inputicon";
+import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
+import { Button } from "primereact/button";
 import { Tag } from "primereact/tag";
 import { Dialog } from "primereact/dialog";
-import { Dropdown } from "primereact/dropdown";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { assetsApi, Asset, AssetCreate, AssetUpdate } from "@/lib/api/assets";
+import { assetsApi, Asset, AssetCreate } from "@/lib/api/assets";
 import { employeesApi, Employee } from "@/lib/api/employees";
 import { useUser } from "@/lib/contexts/UserContext";
 import { showToast } from "@/lib/services/toast";
-import { formatDate, formatApiError } from "@/lib/utils";
+import { formatApiError } from "@/lib/utils";
+
+const getDefaultFilters = (): DataTableFilterMeta => ({
+  global: { value: null, matchMode: FilterMatchMode.CONTAINS },
+  name: {
+    operator: FilterOperator.AND,
+    constraints: [{ value: null, matchMode: FilterMatchMode.STARTS_WITH }],
+  },
+  asset_type: { value: null, matchMode: FilterMatchMode.EQUALS },
+  serial_number: {
+    operator: FilterOperator.AND,
+    constraints: [{ value: null, matchMode: FilterMatchMode.STARTS_WITH }],
+  },
+  status: { value: null, matchMode: FilterMatchMode.EQUALS },
+  condition: { value: null, matchMode: FilterMatchMode.EQUALS },
+});
 
 export default function AssetsPage() {
   const { user } = useUser();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
-  const [globalFilter, setGlobalFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [filters, setFilters] = useState<DataTableFilterMeta>(getDefaultFilters());
+  const [globalFilterValue, setGlobalFilterValue] = useState<string>("");
+
+  // Dialog States
   const [dialogVisible, setDialogVisible] = useState(false);
   const [assignDialogVisible, setAssignDialogVisible] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
@@ -33,9 +54,9 @@ export default function AssetsPage() {
     condition: "excellent",
     status: "available",
   });
-  const abortControllerRef = useRef<AbortController | null>(null);
 
   const isAdminOrHR = user?.role === "admin" || user?.role === "hr";
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const assetTypeOptions = [
     { label: "Laptop", value: "laptop" },
@@ -55,21 +76,27 @@ export default function AssetsPage() {
   ];
 
   const statusOptions = [
-    { label: "All", value: null },
     { label: "Available", value: "available" },
     { label: "Assigned", value: "assigned" },
     { label: "Maintenance", value: "maintenance" },
     { label: "Retired", value: "retired" },
   ];
 
+  const editorStatusOptions = [
+    { label: "Available", value: "available" },
+    { label: "Maintenance", value: "maintenance" },
+    { label: "Retired", value: "retired" },
+  ];
+
   useEffect(() => {
     fetchAssets();
+    initFilters();
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
-  }, [statusFilter]);
+  }, []);
 
   const fetchAssets = async () => {
     abortControllerRef.current = new AbortController();
@@ -77,32 +104,57 @@ export default function AssetsPage() {
     setLoading(true);
 
     try {
-      const params: any = {};
-      if (statusFilter) {
-        params.status = statusFilter;
-      }
-      const data = await assetsApi.getAll(params, signal);
+      const data = await assetsApi.getAll({}, signal);
       if (signal.aborted) return;
       setAssets(data.assets);
+      setLoading(false);
     } catch (error: any) {
       if (signal.aborted) return;
       showToast.error("Error", formatApiError(error));
       console.error("Error fetching assets:", error);
-    } finally {
-      if (!signal.aborted) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
   const fetchEmployees = async () => {
-    // Only fetch if not already loaded
     if (employees.length > 0) return;
     try {
       const data = await employeesApi.getAll({ is_active: true });
       setEmployees(data.employees);
     } catch (error) {
       console.error("Error fetching employees:", error);
+    }
+  };
+
+  const initFilters = () => {
+    setFilters(getDefaultFilters());
+    setGlobalFilterValue("");
+  };
+
+  const clearFilter = () => {
+    initFilters();
+  };
+
+  const onGlobalFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    let _filters = { ...filters };
+    // @ts-ignore
+    _filters["global"].value = value;
+    setFilters(_filters);
+    setGlobalFilterValue(value);
+  };
+
+  const getSeverity = (status: string) => {
+    switch (status) {
+      case "available": return "success";
+      case "assigned": return "info";
+      case "maintenance": return "warning";
+      case "retired": return "danger";
+      case "excellent": return "success";
+      case "good": return "info";
+      case "fair": return "warning";
+      case "poor": return "danger";
+      default: return null;
     }
   };
 
@@ -132,18 +184,9 @@ export default function AssetsPage() {
   const handleSubmit = async () => {
     try {
       if (selectedAsset) {
-        // Update
-        const updateData: AssetUpdate = {
-          name: formData.name,
-          asset_type: formData.asset_type,
-          serial_number: formData.serial_number,
-          condition: formData.condition,
-          status: formData.status,
-        };
-        await assetsApi.update(selectedAsset.id, updateData);
+        await assetsApi.update(selectedAsset.id, formData);
         showToast.success("Success", "Asset updated successfully");
       } else {
-        // Create
         await assetsApi.create(formData);
         showToast.success("Success", "Asset created successfully");
       }
@@ -172,14 +215,10 @@ export default function AssetsPage() {
   };
 
   const handleUnassign = async (asset: Asset) => {
-    if (!asset) return;
     try {
       await assetsApi.unassign(asset.id);
       showToast.success("Success", "Asset unassigned successfully");
-      // If the unassigned asset was selected, clear it
-      if (selectedAsset?.id === asset.id) {
-        setSelectedAsset(null);
-      }
+      if (selectedAsset?.id === asset.id) setSelectedAsset(null);
       fetchAssets();
     } catch (error: any) {
       showToast.error("Error", formatApiError(error));
@@ -222,39 +261,96 @@ export default function AssetsPage() {
     });
   };
 
-  const statusBodyTemplate = (rowData: Asset) => {
-    const severityMap: Record<string, "success" | "info" | "warning" | "danger"> = {
-      available: "success",
-      assigned: "info",
-      maintenance: "warning",
-      retired: "danger",
-    };
+  // Templates
+  const renderHeader = () => {
     return (
-      <Tag
-        value={rowData.status.charAt(0).toUpperCase() + rowData.status.slice(1)}
-        severity={severityMap[rowData.status]}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            icon="pi pi-filter-slash"
+            label="Clear"
+            outlined
+            onClick={clearFilter}
+          />
+          {isAdminOrHR && (
+            <Button
+              label="Add Asset"
+              icon="pi pi-plus"
+              onClick={() => openDialog()}
+              severity="success"
+              raised
+            />
+          )}
+        </div>
+
+        <IconField iconPosition="left">
+          <InputIcon className="pi pi-search" />
+          <InputText
+            value={globalFilterValue}
+            onChange={onGlobalFilterChange}
+            placeholder="Search assets"
+            className="w-full sm:w-auto"
+          />
+        </IconField>
+      </div>
+    );
+  };
+
+  const statusBodyTemplate = (rowData: Asset) => {
+    return <Tag value={rowData.status.charAt(0).toUpperCase() + rowData.status.slice(1)} severity={getSeverity(rowData.status)} />;
+  };
+
+  const statusItemTemplate = (option: any) => {
+    return <Tag value={option.label} severity={getSeverity(option.value)} />;
+  };
+
+  const statusFilterTemplate = (options: ColumnFilterElementTemplateOptions) => {
+    return (
+      <Dropdown
+        value={options.value}
+        options={statusOptions}
+        onChange={(e: DropdownChangeEvent) => options.filterCallback(e.value, options.index)}
+        itemTemplate={statusItemTemplate}
+        placeholder="Select One"
+        className="p-column-filter"
+        showClear
       />
     );
   };
 
   const conditionBodyTemplate = (rowData: Asset) => {
-    const severityMap: Record<string, "success" | "info" | "warning" | "danger"> = {
-      excellent: "success",
-      good: "info",
-      fair: "warning",
-      poor: "danger",
-    };
+    return <Tag value={rowData.condition.charAt(0).toUpperCase() + rowData.condition.slice(1)} severity={getSeverity(rowData.condition)} />;
+  };
+
+  const conditionFilterTemplate = (options: ColumnFilterElementTemplateOptions) => {
     return (
-      <Tag
-        value={rowData.condition.charAt(0).toUpperCase() + rowData.condition.slice(1)}
-        severity={severityMap[rowData.condition]}
+      <Dropdown
+        value={options.value}
+        options={conditionOptions}
+        onChange={(e: DropdownChangeEvent) => options.filterCallback(e.value, options.index)}
+        placeholder="Select One"
+        className="p-column-filter"
+        showClear
+      />
+    );
+  };
+
+  const typeFilterTemplate = (options: ColumnFilterElementTemplateOptions) => {
+    return (
+      <Dropdown
+        value={options.value}
+        options={assetTypeOptions}
+        onChange={(e: DropdownChangeEvent) => options.filterCallback(e.value, options.index)}
+        placeholder="Select Type"
+        className="p-column-filter"
+        showClear
       />
     );
   };
 
   const assignedToBodyTemplate = (rowData: Asset) => {
     if (!rowData.assigned_to) return <span className="text-gray-400">Unassigned</span>;
-    // Use server-provided name/code if available
     if (rowData.employee_name) {
       return (
         <div>
@@ -263,7 +359,6 @@ export default function AssetsPage() {
         </div>
       );
     }
-    // Fallback logic
     const employee = employees.find((e) => e.id === rowData.assigned_to);
     return employee ? employee.name : "Unknown";
   };
@@ -293,7 +388,8 @@ export default function AssetsPage() {
             onClick={() => {
               setSelectedAsset(rowData);
               setAssignDialogVisible(true);
-              if (isAdminOrHR) fetchEmployees();
+              if (isAdminOrHR && employees.length === 0) fetchEmployees();
+              else if (isAdminOrHR) fetchEmployees(); // Ensure latest list or at least loaded
             }}
             tooltip="Assign"
           />
@@ -310,79 +406,71 @@ export default function AssetsPage() {
     );
   };
 
-  const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-4 bg-white/50 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm mb-4">
-      <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Assets</h2>
-      <div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
-        <Dropdown
-          value={statusFilter}
-          options={statusOptions}
-          onChange={(e) => setStatusFilter(e.value)}
-          placeholder="Filter by status"
-          className="w-full sm:w-48 [&_.p-dropdown-label]:text-gray-900 rounded-lg border-gray-200 bg-white/80"
-        />
-        <span className="p-input-icon-left w-full sm:w-auto">
-          <i className="pi pi-search text-gray-400" />
-          <InputText
-            value={globalFilter}
-            onChange={(e) => setGlobalFilter(e.target.value)}
-            placeholder="Search assets"
-            className="text-gray-900 w-full sm:w-64 rounded-lg border-gray-200 focus:border-emerald-500 focus:ring-emerald-500 hover:border-emerald-400 transition-all bg-white/80"
-          />
-        </span>
-        {isAdminOrHR && (
-          <Button
-            label="Add Asset"
-            icon="pi pi-plus"
-            onClick={() => openDialog()}
-            severity="success"
-            className="p-button-sm"
-            raised
-          />
-        )}
-      </div>
-    </div>
-  );
+  const header = renderHeader();
 
   return (
-    <div>
+    <div className="card p-4">
       <ConfirmDialog />
       <DataTable
         value={assets}
-        loading={loading}
-        header={header}
-        globalFilter={globalFilter}
         paginator
+        showGridlines
         rows={10}
+        loading={loading}
+        dataKey="id"
+        stateKey="assets"
+        filters={filters}
+        globalFilterFields={["name", "asset_type", "serial_number", "status", "condition", "employee_name"]}
+        header={header}
+        emptyMessage="No assets found."
+        onFilter={(e) => setFilters(e.filters)}
         rowsPerPageOptions={[10, 25, 50]}
-        emptyMessage="No assets found"
-        className="p-datatable-sm [&_.p-datatable-thead_th]:bg-emerald-50 [&_.p-datatable-thead_th]:text-emerald-700 [&_.p-datatable-tbody_tr]:transition-colors [&_.p-datatable-tbody_tr:hover]:bg-emerald-50/30"
+        className="p-datatable-sm"
       >
-        <Column field="name" header="Name" sortable filter />
-        <Column field="asset_type" header="Type" sortable filter />
-        <Column field="serial_number" header="Serial Number" sortable filter />
+        <Column key="name" field="name" header="Name" filter filterPlaceholder="Search by name" sortable style={{ minWidth: "12rem" }} />
         <Column
+          key="asset_type"
+          field="asset_type"
+          header="Type"
+          filter
+          filterElement={typeFilterTemplate}
+          sortable
+          style={{ minWidth: "10rem" }}
+        />
+        <Column key="serial_number" field="serial_number" header="Serial Number" filter filterPlaceholder="Search serial" sortable style={{ minWidth: "10rem" }} />
+        <Column
+          key="status"
           field="status"
           header="Status"
           body={statusBodyTemplate}
+          filter
+          filterElement={statusFilterTemplate}
           sortable
+          style={{ minWidth: "10rem" }}
         />
         <Column
+          key="condition"
           field="condition"
           header="Condition"
           body={conditionBodyTemplate}
+          filter
+          filterElement={conditionFilterTemplate}
           sortable
+          style={{ minWidth: "10rem" }}
         />
         <Column
+          key="assigned_to"
           field="assigned_to"
           header="Assigned To"
           body={assignedToBodyTemplate}
+          style={{ minWidth: "12rem" }}
         />
         {isAdminOrHR && (
           <Column
+            key="actions"
             header="Actions"
             body={actionsBodyTemplate}
-            style={{ width: "200px" }}
+            style={{ width: "160px", textAlign: "center" }}
           />
         )}
       </DataTable>
@@ -394,86 +482,71 @@ export default function AssetsPage() {
         header={selectedAsset ? "Edit Asset" : "Add Asset"}
         style={{ width: "500px" }}
         modal
+        className="p-fluid"
       >
         <div className="flex flex-col gap-4 mt-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Name *</label>
+          <div className="field">
+            <label htmlFor="name" className="font-bold">Name</label>
             <InputText
+              id="name"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full text-gray-900"
               required
+              autoFocus
+              className={classNames({ "p-invalid": !formData.name })}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+            <div className="field">
+              <label htmlFor="type" className="font-bold">Type</label>
               <Dropdown
+                id="type"
                 value={formData.asset_type}
                 options={assetTypeOptions}
-                onChange={(e) =>
-                  setFormData({ ...formData, asset_type: e.value })
-                }
-                className="w-full [&_.p-dropdown-label]:text-gray-900"
+                onChange={(e) => setFormData({ ...formData, asset_type: e.value })}
               />
             </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Condition *
-              </label>
+            <div className="field">
+              <label htmlFor="condition" className="font-bold">Condition</label>
               <Dropdown
+                id="condition"
                 value={formData.condition}
                 options={conditionOptions}
-                onChange={(e) =>
-                  setFormData({ ...formData, condition: e.value })
-                }
-                className="w-full [&_.p-dropdown-label]:text-gray-900"
+                onChange={(e) => setFormData({ ...formData, condition: e.value })}
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Serial Number *
-            </label>
+          <div className="field">
+            <label htmlFor="serial" className="font-bold">Serial Number</label>
             <InputText
+              id="serial"
               value={formData.serial_number}
-              onChange={(e) =>
-                setFormData({ ...formData, serial_number: e.target.value })
-              }
-              className="w-full text-gray-900"
+              onChange={(e) => setFormData({ ...formData, serial_number: e.target.value })}
               required
             />
           </div>
 
           {selectedAsset && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+            <div className="field">
+              <label htmlFor="status" className="font-bold">Status</label>
               <Dropdown
+                id="status"
                 value={formData.status}
-                options={statusOptions.filter((s) => s.value !== null)}
-                onChange={(e) =>
-                  setFormData({ ...formData, status: e.value })
-                }
-                className="w-full [&_.p-dropdown-label]:text-gray-900"
+                options={editorStatusOptions}
+                onChange={(e) => setFormData({ ...formData, status: e.value })}
+                disabled={selectedAsset.status === 'assigned'}
+                tooltip={selectedAsset.status === 'assigned' ? "To change status, unassign the asset first" : undefined}
+                tooltipOptions={{ showOnDisabled: true }}
               />
+              {selectedAsset.status === 'assigned' && <small className="text-gray-500 block mt-1">Unassign to change status.</small>}
             </div>
           )}
 
           <div className="flex justify-end gap-2 mt-4">
-            <Button
-              label="Cancel"
-              icon="pi pi-times"
-              onClick={() => setDialogVisible(false)}
-              className="p-button-text"
-            />
-            <Button
-              label={selectedAsset ? "Update" : "Create"}
-              icon="pi pi-check"
-              onClick={handleSubmit}
-            />
+            <Button label="Cancel" icon="pi pi-times" onClick={() => setDialogVisible(false)} className="p-button-text" />
+            <Button label="Save" icon="pi pi-check" onClick={handleSubmit} />
           </div>
         </div>
       </Dialog>
@@ -490,11 +563,9 @@ export default function AssetsPage() {
         style={{ width: "400px" }}
         modal
       >
-        <div className="mt-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select Employee *
-            </label>
+        <div className="flex flex-col gap-4 mt-4">
+          <div className="field">
+            <label className="font-bold">Select Employee</label>
             <Dropdown
               value={selectedEmployeeId}
               options={employees.map((e) => ({
@@ -502,8 +573,9 @@ export default function AssetsPage() {
                 value: e.id,
               }))}
               onChange={(e) => setSelectedEmployeeId(e.value)}
-              className="w-full [&_.p-dropdown-label]:text-gray-900"
               placeholder="Select employee"
+              className="w-full"
+              filter
             />
           </div>
           <div className="flex justify-end gap-2 mt-4">
@@ -517,12 +589,7 @@ export default function AssetsPage() {
               }}
               className="p-button-text"
             />
-            <Button
-              label="Assign"
-              icon="pi pi-check"
-              onClick={handleAssign}
-              className="p-button-success"
-            />
+            <Button label="Assign" icon="pi pi-check" onClick={handleAssign} />
           </div>
         </div>
       </Dialog>
