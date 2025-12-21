@@ -68,7 +68,7 @@ export default function DashboardLayout({
             {user.full_name.charAt(0).toUpperCase()}
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-medium">{user.full_name}</span>
+            <span className="text-sm font-semibold text-gray-900">{user.full_name}</span>
             <span className="text-xs text-gray-500 capitalize">{user.role}</span>
           </div>
         </div>
@@ -95,9 +95,20 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Menubar model={menuItems} end={endContent} className="mb-4" />
-      <main className="container mx-auto px-4 py-6">{children}</main>
+    <div className="min-h-screen bg-slate-50 relative selection:bg-blue-100">
+      {/* Subtle background gradient blob */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-blue-50/50 to-transparent opacity-60" />
+      </div>
+
+      <div className="relative z-10">
+        <Menubar
+          model={menuItems}
+          end={endContent}
+          className="mb-8 bg-white/80 backdrop-blur-md border-0 border-b border-gray-100 shadow-sm sticky top-0 z-50 px-4 lg:px-8 py-3"
+        />
+        <main className="container mx-auto px-4 py-6 max-w-7xl">{children}</main>
+      </div>
     </div>
   );
 }

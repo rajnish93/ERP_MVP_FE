@@ -91,83 +91,101 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-blue-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Employees</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-blue-600 transition-colors">Total Employees</p>
               <p className="text-3xl font-bold text-gray-900">{stats.employees}</p>
             </div>
-            <i className="pi pi-users text-4xl text-blue-500"></i>
+            <div className="p-3 bg-blue-50 rounded-xl group-hover:bg-blue-100 transition-colors">
+              <i className="pi pi-users text-2xl text-blue-500"></i>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-emerald-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Assets</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-emerald-600 transition-colors">Total Assets</p>
               <p className="text-3xl font-bold text-gray-900">{stats.assets}</p>
             </div>
-            <i className="pi pi-desktop text-4xl text-green-500"></i>
+            <div className="p-3 bg-emerald-50 rounded-xl group-hover:bg-emerald-100 transition-colors">
+              <i className="pi pi-desktop text-2xl text-emerald-500"></i>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-orange-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Expenses</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-orange-600 transition-colors">Total Expenses</p>
               <p className="text-3xl font-bold text-gray-900">
                 {formatCurrency(stats.totalExpensesAmount)}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 {stats.totalExpenses} expense{stats.totalExpenses !== 1 ? "s" : ""}
               </p>
             </div>
-            <i className="pi pi-dollar text-4xl text-orange-500"></i>
+            <div className="p-3 bg-orange-50 rounded-xl group-hover:bg-orange-100 transition-colors">
+              <i className="pi pi-dollar text-2xl text-orange-500"></i>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-red-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Pending Expenses</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-red-600 transition-colors">Pending Expenses</p>
               <p className="text-3xl font-bold text-gray-900">
                 {formatCurrency(stats.pendingExpensesAmount)}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 {stats.pendingExpenses} expense{stats.pendingExpenses !== 1 ? "s" : ""}
               </p>
             </div>
-            <i className="pi pi-clock text-4xl text-red-500"></i>
+            <div className="p-3 bg-red-50 rounded-xl group-hover:bg-red-100 transition-colors">
+              <i className="pi pi-clock text-2xl text-red-500"></i>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-500 to-teal-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Reimbursed Expenses</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-teal-600 transition-colors">Reimbursed Expenses</p>
               <p className="text-3xl font-bold text-gray-900">
                 {formatCurrency(stats.reimbursedExpensesAmount)}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 {stats.reimbursedExpenses} expense{stats.reimbursedExpenses !== 1 ? "s" : ""}
               </p>
             </div>
-            <i className="pi pi-money-bill text-4xl text-green-500"></i>
+            <div className="p-3 bg-teal-50 rounded-xl group-hover:bg-teal-100 transition-colors">
+              <i className="pi pi-check-circle text-2xl text-teal-500"></i>
+            </div>
           </div>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between">
+        <Card className="border-none shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden group">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gray-500 to-gray-400"></div>
+          <div className="flex items-center justify-between relative z-10">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Rejected Expenses</p>
+              <p className="text-sm font-medium text-gray-500 mb-1 group-hover:text-gray-700 transition-colors">Rejected Expenses</p>
               <p className="text-3xl font-bold text-gray-900">
                 {formatCurrency(stats.rejectedExpensesAmount)}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-400 mt-1">
                 {stats.rejectedExpenses} expense{stats.rejectedExpenses !== 1 ? "s" : ""}
               </p>
             </div>
-            <i className="pi pi-times-circle text-4xl text-gray-500"></i>
+            <div className="p-3 bg-gray-100 rounded-xl group-hover:bg-gray-200 transition-colors">
+              <i className="pi pi-times-circle text-2xl text-gray-500"></i>
+            </div>
           </div>
         </Card>
       </div>
