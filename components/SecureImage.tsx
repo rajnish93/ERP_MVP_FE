@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import apiClient from "@/lib/api/client";
 
 interface SecureImageProps {
@@ -13,6 +13,9 @@ export const SecureImage = ({ src, alt, className, style }: SecureImageProps) =>
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
 
+    // Ref to hold the current object URL for cleanup
+    const objectUrlRef = useRef<string | null>(null);
+
     useEffect(() => {
         let active = true;
 
@@ -20,6 +23,7 @@ export const SecureImage = ({ src, alt, className, style }: SecureImageProps) =>
             // If src is already a data URL or blob URL, use it directly
             if (src.startsWith('data:') || src.startsWith('blob:') || src.startsWith('http')) {
                 setObjectUrl(src);
+                objectUrlRef.current = src;
                 setLoading(false);
                 return;
             }
@@ -36,6 +40,7 @@ export const SecureImage = ({ src, alt, className, style }: SecureImageProps) =>
                     if (active) {
                         const url = URL.createObjectURL(response.data);
                         setObjectUrl(url);
+                        objectUrlRef.current = url;
                         setLoading(false);
                     }
                 } catch (err) {
@@ -48,6 +53,7 @@ export const SecureImage = ({ src, alt, className, style }: SecureImageProps) =>
             } else {
                 // Fallback for static assets or external non-API images
                 setObjectUrl(src);
+                objectUrlRef.current = src;
                 setLoading(false);
             }
         };
@@ -56,8 +62,10 @@ export const SecureImage = ({ src, alt, className, style }: SecureImageProps) =>
 
         return () => {
             active = false;
-            if (objectUrl && objectUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(objectUrl);
+            const currentUrl = objectUrlRef.current;
+            if (currentUrl && currentUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentUrl);
+                objectUrlRef.current = null;
             }
         };
     }, [src]);

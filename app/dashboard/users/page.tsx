@@ -214,7 +214,6 @@ export default function UsersPage() {
             label="Invite User"
             icon="pi pi-plus"
             onClick={openDialog}
-            severity="help"
             raised
           />
         </div>

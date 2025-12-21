@@ -277,7 +277,6 @@ export default function AssetsPage() {
               label="Add Asset"
               icon="pi pi-plus"
               onClick={() => openDialog()}
-              severity="success"
               raised
             />
           )}

@@ -204,7 +204,6 @@ export default function EmployeesPage() {
             onClick={() => openDialog()}
             disabled={!isAdminOrHR}
             tooltip={!isAdminOrHR ? "Only Admin and HR can create employees" : ""}
-            severity="success"
             raised
           />
         </div>

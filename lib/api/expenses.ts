@@ -1,5 +1,4 @@
 import apiClient from "./client";
-import { UUID } from "crypto";
 
 export interface Expense {
   id: string;
@@ -55,35 +54,35 @@ export const expensesApi = {
   },
 
   async update(id: string, data: FormData) {
-    const response = await apiClient.patch<Expense>(`/expenses/${id}`, data, {
+    const response = await apiClient.patch<Expense>(`/expenses/${id}/`, data, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     return response.data;
   },
 
   async approve(id: string) {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/approve`);
+    const response = await apiClient.post<Expense>(`/expenses/${id}/approve/`);
     return response.data;
   },
 
   async reject(id: string, rejectionReason: string) {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/reject`, {
+    const response = await apiClient.post<Expense>(`/expenses/${id}/reject/`, {
       rejection_reason: rejectionReason,
     });
     return response.data;
   },
 
   async reimburse(id: string) {
-    const response = await apiClient.post<Expense>(`/expenses/${id}/reimburse`);
+    const response = await apiClient.post<Expense>(`/expenses/${id}/reimburse/`);
     return response.data;
   },
 
   async delete(id: string) {
-    await apiClient.delete(`/expenses/${id}`);
+    await apiClient.delete(`/expenses/${id}/`);
   },
 
   async getSummary() {
-    const response = await apiClient.get<ExpenseSummary>("/expenses/summary");
+    const response = await apiClient.get<ExpenseSummary>("/expenses/summary/");
     return response.data;
   },
 };

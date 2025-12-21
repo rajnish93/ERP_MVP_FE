@@ -362,7 +362,6 @@ export default function ExpensesPage() {
             label="Add Expense"
             icon="pi pi-plus"
             onClick={() => openDialog()}
-            severity="warning"
             raised
             className="text-white"
           />
