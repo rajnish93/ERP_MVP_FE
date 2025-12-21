@@ -137,10 +137,10 @@ export default function AssetsPage() {
 
   const onGlobalFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
-    let _filters = { ...filters }
-    // @ts-ignore
-    _filters["global"].value = value
-    setFilters(_filters)
+    setFilters((prev) => ({
+      ...prev,
+      global: { ...prev["global"], value },
+    }))
     setGlobalFilterValue(value)
   }
 
