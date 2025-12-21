@@ -506,7 +506,7 @@ export default function ExpensesPage() {
         dataKey="id"
         stateKey="expenses-table"
         filters={filters}
-        globalFilterFields={["title", "description", "employee_name"]}
+        globalFilterFields={["title", "employee_name"]}
         header={header}
         emptyMessage="No expenses found."
         onFilter={(e) => setFilters(e.filters)}
