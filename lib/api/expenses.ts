@@ -90,18 +90,18 @@ export const expensesApi = {
 export interface ExpenseListResponse {
   expenses: Expense[];
   total: number;
-  total_amount: string;
+  total_amount: number;
 }
 
 export interface ExpenseSummary {
   total_expenses: number;
-  total_amount: string;
+  total_amount: number;
   pending_expenses: number;
-  pending_amount: string;
+  pending_amount: number;
   approved_expenses: number;
-  approved_amount: string;
+  approved_amount: number;
   rejected_expenses: number;
-  rejected_amount: string;
+  rejected_amount: number;
   reimbursed_expenses: number;
-  reimbursed_amount: string;
+  reimbursed_amount: number;
 }

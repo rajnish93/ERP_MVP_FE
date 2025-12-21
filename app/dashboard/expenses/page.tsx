@@ -315,7 +315,6 @@ export default function ExpensesPage() {
       }
       setDialogVisible(false)
       fetchExpenses()
-      fetchExpenses()
       setSelectedFile(null)
       setPreviewUrl(null)
       setPreviewMimeType(null)

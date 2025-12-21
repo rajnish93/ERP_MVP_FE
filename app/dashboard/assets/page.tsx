@@ -349,12 +349,14 @@ export default function AssetsPage() {
 
   const assignedToBodyTemplate = (rowData: Asset) => {
     if (!rowData.assigned_to) return <span className="text-gray-400">Unassigned</span>
-    return (
-      <div>
-        <div>{rowData.employee_name || "Unknown"}</div>
-        {rowData.employee_code && <div className="text-xs text-gray-500">{rowData.employee_code}</div>}
-      </div>
-    )
+    if (rowData.employee_name) {
+      return (
+        <div>
+          <div>{rowData.employee_name}</div>
+          {rowData.employee_code && <div className="text-xs text-gray-500">{rowData.employee_code}</div>}
+        </div>
+      )
+    }
   }
 
   const actionsBodyTemplate = (rowData: Asset) => {
