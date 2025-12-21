@@ -72,6 +72,7 @@ export default function ExpensesPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const fileUploadRef = useRef<FileUpload>(null)
+  const previewUrlRef = useRef<string | null>(null) // Ref for cleanup
 
   const abortControllerRef = useRef<AbortController | null>(null)
   const isAdminOrHR = user?.role === "admin" || user?.role === "hr"
@@ -95,6 +96,20 @@ export default function ExpensesPage() {
       }
     }
   }, [])
+
+  // Cleanup blob URL on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current && previewUrlRef.current.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
+
+  // Sync ref with state
+  useEffect(() => {
+    previewUrlRef.current = previewUrl
+  }, [previewUrl])
 
   const fetchExpenses = async () => {
     abortControllerRef.current = new AbortController()
@@ -146,6 +161,11 @@ export default function ExpensesPage() {
   }
 
   const openDialog = (expense?: Expense, viewOnly: boolean = false) => {
+    // Cleanup previous blob URL if exists
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl)
+    }
+
     setSelectedFile(null)
     setPreviewUrl(null)
     setIsViewOnly(viewOnly)
@@ -185,6 +205,10 @@ export default function ExpensesPage() {
   const onFileSelect = (event: any) => {
     const file = event.files[0]
     if (file) {
+      // Revoke previous blob URL explicitly before setting new one
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl)
+      }
       setSelectedFile(file)
       const objectUrl = URL.createObjectURL(file)
       setPreviewUrl(objectUrl)
@@ -212,6 +236,9 @@ export default function ExpensesPage() {
   }
 
   const onClearFile = () => {
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl)
+    }
     setSelectedFile(null)
     setPreviewUrl(null)
     if (selectedExpense && selectedExpense.receipt_url) {

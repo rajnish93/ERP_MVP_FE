@@ -37,7 +37,7 @@ const getDefaultFilters = (): DataTableFilterMeta => ({
     operator: FilterOperator.AND,
     constraints: [{ value: null, matchMode: FilterMatchMode.STARTS_WITH }],
   },
-  status: { value: null, matchMode: FilterMatchMode.EQUALS },
+  is_active: { value: null, matchMode: FilterMatchMode.EQUALS },
 })
 
 export default function EmployeesPage() {
