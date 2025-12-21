@@ -18,10 +18,6 @@ const nextConfig = {
         source: '/api/:path*',
         destination: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1/:path*',
       },
-      {
-        source: '/static/:path*',
-        destination: 'http://localhost:80/static/:path*',
-      },
     ];
   },
 };
