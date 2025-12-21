@@ -21,7 +21,7 @@ export interface Expense {
 
 export interface ExpenseCreate {
   title: string;
-  amount: string;
+  amount: number;
   description?: string;
   expense_date: string;
   employee_id?: string;
@@ -30,7 +30,7 @@ export interface ExpenseCreate {
 
 export interface ExpenseUpdate {
   title?: string;
-  amount?: string;
+  amount?: number;
   description?: string;
   expense_date?: string;
   employee_id?: string;
@@ -90,7 +90,7 @@ export const expensesApi = {
 export interface ExpenseListResponse {
   expenses: Expense[];
   total: number;
-  total_amount: number;
+  total_amount: string;
 }
 
 export interface ExpenseSummary {

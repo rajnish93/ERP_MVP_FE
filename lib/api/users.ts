@@ -12,15 +12,15 @@ export interface UserCreate {
   joining_date?: string;
 }
 
-export interface UserResponse extends User {}
+export interface UserResponse extends User { }
 
 export interface UserListResponse {
   users: User[];
 }
 
 export const usersApi = {
-  async getAll(): Promise<User[]> {
-    const response = await apiClient.get<User[]>("/users");
+  async getAll(signal?: AbortSignal): Promise<User[]> {
+    const response = await apiClient.get<User[]>("/users", { signal });
     return response.data;
   },
 

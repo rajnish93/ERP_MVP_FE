@@ -59,7 +59,6 @@ export default function UsersPage() {
   const roleOptions = [
     { label: "HR", value: "hr" },
     { label: "Employee", value: "employee" },
-    { label: "Admin", value: "admin" },
   ]
 
   const statusOptions = [
@@ -84,7 +83,7 @@ export default function UsersPage() {
     setLoading(true)
 
     try {
-      const data = await usersApi.getAll()
+      const data = await usersApi.getAll(signal)
       if (signal.aborted) return
       setUsers(data)
       setLoading(false)

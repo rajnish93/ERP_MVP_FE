@@ -58,9 +58,10 @@ export default function ExpensesPage() {
   const [reimburseDialogVisible, setReimburseDialogVisible] = useState(false)
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null)
   const [rejectionReason, setRejectionReason] = useState("")
-  const [formData, setFormData] = useState<ExpenseCreate>({
+  // Use a modified type for the form where amount can be number | null during editing
+  const [formData, setFormData] = useState<Omit<ExpenseCreate, 'amount'> & { amount: number | null }>({
     title: "",
-    amount: "",
+    amount: null,
     description: "",
     expense_date: new Date().toISOString(),
     receipt_url: "",
@@ -71,6 +72,7 @@ export default function ExpensesPage() {
   const [isUploading, setIsUploading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewMimeType, setPreviewMimeType] = useState<string | null>(null)
   const fileUploadRef = useRef<FileUpload>(null)
   const previewUrlRef = useRef<string | null>(null) // Ref for cleanup
 
@@ -179,7 +181,7 @@ export default function ExpensesPage() {
       setSelectedExpense(expense)
       setFormData({
         title: expense.title,
-        amount: expense.amount.toString(),
+        amount: expense.amount,
         description: expense.description || "",
         expense_date: expense.expense_date,
         receipt_url: expense.receipt_url || "",
@@ -187,12 +189,17 @@ export default function ExpensesPage() {
       })
       if (expense.receipt_url) {
         setPreviewUrl(expense.receipt_url)
+        // Detect MIME type for existing URL
+        detectMimeType(expense.receipt_url)
+      } else {
+        setPreviewMimeType(null)
       }
     } else {
       setSelectedExpense(null)
+      setPreviewMimeType(null)
       setFormData({
         title: "",
-        amount: "",
+        amount: null,
         description: "",
         expense_date: new Date().toISOString(),
         receipt_url: "",
@@ -210,8 +217,20 @@ export default function ExpensesPage() {
         URL.revokeObjectURL(previewUrl)
       }
       setSelectedFile(file)
+      setPreviewMimeType(file.type)
       const objectUrl = URL.createObjectURL(file)
       setPreviewUrl(objectUrl)
+    }
+  }
+
+  const detectMimeType = async (url: string) => {
+    try {
+      if (url.startsWith("blob:")) return // Already handled by onFileSelect
+      const response = await fetch(url, { method: "HEAD" })
+      const contentType = response.headers.get("content-type")
+      if (contentType) setPreviewMimeType(contentType)
+    } catch (error) {
+      console.error("Error detecting mime type:", error)
     }
   }
 
@@ -224,8 +243,27 @@ export default function ExpensesPage() {
           type: response.headers["content-type"],
         })
         const blobUrl = URL.createObjectURL(blob)
-        window.open(blobUrl, "_blank")
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 100)
+        const newWindow = window.open(blobUrl, "_blank")
+
+        // Poll for window closure to revoke URL safely
+        if (newWindow) {
+          const timer = setInterval(() => {
+            if (newWindow.closed) {
+              clearInterval(timer)
+              URL.revokeObjectURL(blobUrl)
+            }
+          }, 1000)
+
+          // Safety fallback: 5 minutes
+          setTimeout(() => {
+            clearInterval(timer)
+            URL.revokeObjectURL(blobUrl)
+          }, 300000)
+        } else {
+          // If popup blocked, revoke immediately to avoid leak
+          URL.revokeObjectURL(blobUrl)
+          showToast.warn("Popup Blocked", "Please allow popups to view the receipt.")
+        }
       } else {
         window.open(url, "_blank")
       }
@@ -241,6 +279,7 @@ export default function ExpensesPage() {
     }
     setSelectedFile(null)
     setPreviewUrl(null)
+    setPreviewMimeType(null)
     if (selectedExpense && selectedExpense.receipt_url) {
       setFormData({ ...formData, receipt_url: "" })
     }
@@ -255,7 +294,7 @@ export default function ExpensesPage() {
     try {
       const data = new FormData()
       data.append("title", formData.title)
-      data.append("amount", formData.amount.toString())
+      data.append("amount", formData.amount?.toString() || "0")
       data.append("expense_date", formData.expense_date)
       if (formData.description) data.append("description", formData.description)
       if (formData.employee_id) data.append("employee_id", formData.employee_id)
@@ -276,8 +315,10 @@ export default function ExpensesPage() {
       }
       setDialogVisible(false)
       fetchExpenses()
+      fetchExpenses()
       setSelectedFile(null)
       setPreviewUrl(null)
+      setPreviewMimeType(null)
     } catch (error: any) {
       showToast.error("Error", formatApiError(error))
     }
@@ -614,9 +655,9 @@ export default function ExpensesPage() {
             <div className="field">
               <label className="font-bold">Amount *</label>
               <InputNumber
-                value={parseFloat(formData.amount) || 0}
+                value={formData.amount}
                 onValueChange={(e) =>
-                  setFormData({ ...formData, amount: e.value?.toString() || "" })
+                  setFormData({ ...formData, amount: e.value !== undefined ? e.value : null })
                 }
                 mode="currency"
                 currency="INR"
@@ -665,7 +706,7 @@ export default function ExpensesPage() {
               {previewUrl ? (
                 <div className="flex items-center gap-3 p-3 bg-gray-50 rounded border border-gray-200">
                   {/* Image Preview if it's an image */}
-                  {((previewUrl.match(/\.(jpg|jpeg|png|gif)$/i)) || (selectedFile && selectedFile.type.startsWith('image/'))) ? (
+                  {(previewMimeType?.startsWith('image/') || (!previewMimeType && previewUrl.match(/\.(jpg|jpeg|png|gif)$/i)) || (selectedFile && selectedFile.type.startsWith('image/'))) ? (
                     <SecureImage src={previewUrl} alt="Preview" className="h-16 w-16 object-cover rounded" />
                   ) : (
                     <i className="pi pi-file-pdf text-4xl text-red-500" />
